@@ -28,8 +28,20 @@ public class Wallet {
      * @param balance  the opening balance
      * @throws IllegalArgumentException if walletId is null or blank
      */
+    public Wallet(String walletId, User owner) {
+        this(walletId, owner, BigDecimal.ZERO);
+    }
+
     public Wallet(String walletId, User owner, BigDecimal balance) {
-        if(walletId == null || walletId.isBlank()) throw new IllegalArgumentException("Wallet ID cannot be null or blank.");
+        if (walletId == null || walletId.isBlank()) {
+            throw new IllegalArgumentException("Wallet ID cannot be null or blank.");
+        }
+        if (owner == null) {
+            throw new IllegalArgumentException("Wallet owner cannot be null.");
+        }
+        if (balance == null || balance.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Opening balance cannot be null or negative.");
+        }
 
         this.walletId = walletId;
         this.owner = owner;
