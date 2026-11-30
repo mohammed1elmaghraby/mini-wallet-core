@@ -2,6 +2,8 @@ package com.elmaghraby.wallet.model;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -15,23 +17,27 @@ public class Wallet {
     private String walletId;
     private User owner;
     private BigDecimal balance;
-    private ArrayList<Transaction> transactions;
+    private final List<Transaction> transactions;
 
     /**
-     * Creates a wallet with an empty transaction history.
-     * <p>
-     * Only the wallet id is validated. The owner and the opening balance are
-     * not null-checked, so passing null for either will cause errors later.
+     * Creates a wallet with a zero opening balance and an empty transaction history.
      *
      * @param walletId unique wallet id; must not be null or blank
-     * @param owner    the user who owns this wallet
-     * @param balance  the opening balance
-     * @throws IllegalArgumentException if walletId is null or blank
+     * @param owner    the user who owns this wallet; must not be null
+     * @throws IllegalArgumentException if walletId is null or blank, or owner is null
      */
     public Wallet(String walletId, User owner) {
         this(walletId, owner, BigDecimal.ZERO);
     }
 
+    /**
+     * Creates a wallet with the given opening balance and an empty transaction history.
+     *
+     * @param walletId unique wallet id; must not be null or blank
+     * @param owner    the user who owns this wallet; must not be null
+     * @param balance  the opening balance; must not be null or negative
+     * @throws IllegalArgumentException if any argument is invalid
+     */
     public Wallet(String walletId, User owner, BigDecimal balance) {
         if (walletId == null || walletId.isBlank()) {
             throw new IllegalArgumentException("Wallet ID cannot be null or blank.");
@@ -104,11 +110,11 @@ public class Wallet {
     }
 
     /**
-     * @return the live, modifiable list of transactions (not a copy), so changes
-     *         made to it by the caller affect this wallet
+     * @return a read-only view of this wallet's transactions; use
+     *         {@link #addTransaction(Transaction)} to record a new one
      */
-    public ArrayList<Transaction> getTransactions() {
-        return transactions;
+    public List<Transaction> getTransactions() {
+        return Collections.unmodifiableList(transactions);
     }
 
     /**

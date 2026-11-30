@@ -2,7 +2,6 @@ package com.elmaghraby.wallet.repository;
 
 import com.elmaghraby.wallet.model.Wallet;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 

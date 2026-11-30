@@ -24,19 +24,19 @@ public class Transaction {
     /**
      * Creates a new transaction with a random unique id and the current time as its timestamp.
      * <p>
-     * Note the parameter order: the destination wallet comes BEFORE the source wallet.
      * The wallet ids are not validated, so a transaction with no counterpart
-     * (for example a deposit, which has no source wallet) may pass {@code null}.
+     * may pass {@code null}: a deposit has no source wallet and a withdrawal
+     * has no destination wallet.
      *
-     * @param toWalletId   id of the wallet receiving the money
      * @param fromWalletId id of the wallet sending the money
+     * @param toWalletId   id of the wallet receiving the money
      * @param amount       the amount moved; must not be null
      * @param fee          the fee charged; must not be null
      * @param type         the kind of operation; must not be null
      * @param status       the outcome of the operation; must not be null
      * @throws NullPointerException if amount, fee, type or status is null
      */
-    public Transaction(String toWalletId, String fromWalletId, BigDecimal amount, BigDecimal fee, TransactionType type, TransactionStatus status) {
+    public Transaction(String fromWalletId, String toWalletId, BigDecimal amount, BigDecimal fee, TransactionType type, TransactionStatus status) {
         this.id = UUID.randomUUID().toString();
         this.toWalletId = toWalletId;
         this.fromWalletId = fromWalletId;

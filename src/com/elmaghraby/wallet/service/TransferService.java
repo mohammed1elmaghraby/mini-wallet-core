@@ -31,7 +31,7 @@ public class TransferService {
     /**
      * Adds funds to a target wallet and records a completed deposit transaction.
      */
-    public Transaction deposit(String walletId, BigDecimal amount) {
+    public synchronized Transaction deposit(String walletId, BigDecimal amount) {
         validatePositiveAmount(amount);
         Wallet wallet = getWalletOrThrow(walletId);
 
@@ -55,7 +55,7 @@ public class TransferService {
     /**
      * Deducts funds from a wallet if sufficient balance exists; otherwise logs a FAILED transaction.
      */
-    public Transaction withdraw(String walletId, BigDecimal amount) {
+    public synchronized Transaction withdraw(String walletId, BigDecimal amount) {
         validatePositiveAmount(amount);
         Wallet wallet = getWalletOrThrow(walletId);
 
@@ -92,9 +92,12 @@ public class TransferService {
     }
 
     /**
-     * Atomically transfers funds from one wallet to another, applying the configured {@link FeeStrategy}.
+     * Transfers funds from one wallet to another, applying the configured {@link FeeStrategy}.
+     *
+     * <p>The operations of this service are {@code synchronized}, so the balance check and the
+     * debit/credit cannot interleave with another operation on the same service instance.
      */
-    public Transaction transfer(String fromId, String toId, BigDecimal amount) {
+    public synchronized Transaction transfer(String fromId, String toId, BigDecimal amount) {
         validatePositiveAmount(amount);
 
         if (Objects.equals(fromId, toId)) {
