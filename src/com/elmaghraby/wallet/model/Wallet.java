@@ -4,12 +4,30 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Objects;
 
+/**
+ * A wallet that belongs to a {@link User}, holding a balance and a history of transactions.
+ * <p>
+ * {@link #deposit} and {@link #withdraw} only change the balance. They do NOT record a
+ * {@link Transaction}; the caller is expected to create one and add it with
+ * {@link #addTransaction(Transaction)}.
+ */
 public class Wallet {
     private String walletId;
     private User owner;
     private BigDecimal balance;
     private ArrayList<Transaction> transactions;
 
+    /**
+     * Creates a wallet with an empty transaction history.
+     * <p>
+     * Only the wallet id is validated. The owner and the opening balance are
+     * not null-checked, so passing null for either will cause errors later.
+     *
+     * @param walletId unique wallet id; must not be null or blank
+     * @param owner    the user who owns this wallet
+     * @param balance  the opening balance
+     * @throws IllegalArgumentException if walletId is null or blank
+     */
     public Wallet(String walletId, User owner, BigDecimal balance) {
         if(walletId == null || walletId.isBlank()) throw new IllegalArgumentException("Wallet ID cannot be null or blank.");
 
@@ -19,41 +37,73 @@ public class Wallet {
         this.transactions = new ArrayList<>();
     }
 
+    /**
+     * Adds money to the balance.
+     *
+     * @param amount the amount to add; must be greater than zero
+     * @throws IllegalArgumentException if amount is null, zero or negative
+     */
     public void deposit(BigDecimal amount) {
         validatePositiveAmount(amount);
 
         this.balance = this.balance.add(amount);
     }
 
+    /**
+     * Removes money from the balance.
+     *
+     * @param amount the amount to remove; must be greater than zero
+     * @throws IllegalArgumentException if amount is null, zero or negative,
+     *                                  or if it exceeds the current balance
+     */
     public void withdraw(BigDecimal amount) {
         validatePositiveAmount(amount);
+        // compareTo is used instead of equals: BigDecimal.equals also compares scale (2.0 != 2.00).
         if(this.balance.compareTo(amount) <0 ) throw new IllegalArgumentException("Insufficient balance in wallet: " + walletId);
 
         this.balance = this.balance.subtract(amount);
     }
 
+    /**
+     * Appends a transaction to this wallet's history.
+     *
+     * @param tx the transaction to record; must not be null
+     * @throws NullPointerException if tx is null
+     */
     public void addTransaction(Transaction tx) {
         Objects.requireNonNull(tx, "Transaction cannot be null");
 
         this.transactions.add(tx);
     }
 
+    /** @return the unique wallet id */
     public String getWalletId() {
         return walletId;
     }
 
+    /** @return the user who owns this wallet */
     public User getOwner() {
         return owner;
     }
 
+    /** @return the current balance */
     public BigDecimal getBalance() {
         return balance;
     }
 
+    /**
+     * @return the live, modifiable list of transactions (not a copy), so changes
+     *         made to it by the caller affect this wallet
+     */
     public ArrayList<Transaction> getTransactions() {
         return transactions;
     }
 
+    /**
+     * Shared guard for money operations.
+     *
+     * @throws IllegalArgumentException if amount is null, zero or negative
+     */
     private void validatePositiveAmount(BigDecimal amount) {
         if(amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) throw new IllegalArgumentException("Amount MUST be bigger than zero.");
     }
