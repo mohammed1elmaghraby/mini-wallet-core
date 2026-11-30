@@ -15,6 +15,10 @@ public class InMemoryWalletRepository implements WalletRepository {
     // Maps each unique walletId to its corresponding Wallet instance
     private Map<String, Wallet> storage;
 
+    public InMemoryWalletRepository() {
+        this.storage = new HashMap<>();
+    }
+
     @Override
     public void save (Wallet wallet) {
         Objects.requireNonNull(wallet, "Wallet cannot be null");
