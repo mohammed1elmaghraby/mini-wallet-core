@@ -2,10 +2,7 @@ package com.elmaghraby.wallet.service;
 
 import com.elmaghraby.wallet.exception.InsufficientBalanceException;
 import com.elmaghraby.wallet.exception.WalletNotFoundException;
-import com.elmaghraby.wallet.model.Transaction;
-import com.elmaghraby.wallet.model.TransactionStatus;
-import com.elmaghraby.wallet.model.TransactionType;
-import com.elmaghraby.wallet.model.Wallet;
+import com.elmaghraby.wallet.model.*;
 import com.elmaghraby.wallet.repository.WalletRepository;
 import com.elmaghraby.wallet.strategy.FeeStrategy;
 
@@ -31,17 +28,17 @@ public class TransferService {
     /**
      * Adds funds to a target wallet and records a completed deposit transaction.
      */
-    public synchronized Transaction deposit(String walletId, BigDecimal amount) {
-        validatePositiveAmount(amount);
+    public synchronized Transaction deposit(String walletId, Money amount) {
+        if (amount == null || !amount.isGreaterThanZero()) throw new IllegalArgumentException("Amount must be greater than zero.");
         Wallet wallet = getWalletOrThrow(walletId);
 
-        wallet.deposit(amount);
+        wallet.deposit(amount.getAmount());
 
         // External deposits have no source wallet (fromWalletId = null) and zero fee
         Transaction tx = new Transaction(
                 null,
                 walletId,
-                amount,
+                amount.getAmount(),
                 BigDecimal.ZERO,
                 TransactionType.DEPOSIT,
                 TransactionStatus.COMPLETED
@@ -55,16 +52,16 @@ public class TransferService {
     /**
      * Deducts funds from a wallet if sufficient balance exists; otherwise logs a FAILED transaction.
      */
-    public synchronized Transaction withdraw(String walletId, BigDecimal amount) {
-        validatePositiveAmount(amount);
+    public synchronized Transaction withdraw(String walletId, Money amount) {
+        if (amount == null || !amount.isGreaterThanZero()) throw new IllegalArgumentException("Amount must be greater than zero.");
         Wallet wallet = getWalletOrThrow(walletId);
 
-        if (wallet.getBalance().compareTo(amount) < 0) {
+        if (wallet.getBalance().compareTo(amount.getAmount()) < 0) {
             // Record the failed attempt in the audit trail before throwing
             Transaction failedTx = new Transaction(
                     walletId,
                     null,
-                    amount,
+                    amount.getAmount(),
                     BigDecimal.ZERO,
                     TransactionType.WITHDRAW,
                     TransactionStatus.FAILED
@@ -72,15 +69,15 @@ public class TransferService {
             wallet.addTransaction(failedTx);
             walletRepository.save(wallet);
 
-            throw new InsufficientBalanceException(walletId, wallet.getBalance(), amount);
+            throw new InsufficientBalanceException(walletId, wallet.getBalance(), amount.getAmount());
         }
 
-        wallet.withdraw(amount);
+        wallet.withdraw(amount.getAmount());
 
         Transaction completedTx = new Transaction(
                 walletId,
                 null,
-                amount,
+                amount.getAmount(),
                 BigDecimal.ZERO,
                 TransactionType.WITHDRAW,
                 TransactionStatus.COMPLETED
@@ -97,8 +94,8 @@ public class TransferService {
      * <p>The operations of this service are {@code synchronized}, so the balance check and the
      * debit/credit cannot interleave with another operation on the same service instance.
      */
-    public synchronized Transaction transfer(String fromId, String toId, BigDecimal amount) {
-        validatePositiveAmount(amount);
+    public synchronized Transaction transfer(String fromId, String toId, Money amount) {
+        if (amount == null || !amount.isGreaterThanZero()) throw new IllegalArgumentException("Amount must be greater than zero.");
 
         if (Objects.equals(fromId, toId)) {
             throw new IllegalArgumentException("Source and destination wallet IDs must be different.");
@@ -107,34 +104,34 @@ public class TransferService {
         Wallet fromWallet = getWalletOrThrow(fromId);
         Wallet toWallet = getWalletOrThrow(toId);
 
-        BigDecimal fee = feeStrategy.calculateFee(amount);
-        BigDecimal totalDebit = amount.add(fee);
+        Money fee = feeStrategy.calculateFee(amount);
+        Money totalDebit = amount.add(fee);
 
         // Pre-validate balance so neither wallet is mutated if the sender cannot cover amount + fee
-        if (fromWallet.getBalance().compareTo(totalDebit) < 0) {
+        if (fromWallet.getBalance().compareTo(totalDebit.getAmount()) < 0) {
             Transaction failedTx = new Transaction(
                     fromId,
                     toId,
-                    amount,
-                    fee,
+                    amount.getAmount(),
+                    fee.getAmount(),
                     TransactionType.TRANSFER,
                     TransactionStatus.FAILED
             );
             fromWallet.addTransaction(failedTx);
             walletRepository.save(fromWallet);
 
-            throw new InsufficientBalanceException(fromId, fromWallet.getBalance(), totalDebit);
+            throw new InsufficientBalanceException(fromId, fromWallet.getBalance(), totalDebit.getAmount());
         }
 
         // Execute the debit and credit together
-        fromWallet.withdraw(totalDebit);
-        toWallet.deposit(amount);
+        fromWallet.withdraw(totalDebit.getAmount());
+        toWallet.deposit(amount.getAmount());
 
         Transaction completedTx = new Transaction(
                 fromId,
                 toId,
-                amount,
-                fee,
+                amount.getAmount(),
+                fee.getAmount(),
                 TransactionType.TRANSFER,
                 TransactionStatus.COMPLETED
         );
@@ -154,9 +151,4 @@ public class TransferService {
                 .orElseThrow(() -> new WalletNotFoundException(walletId));
     }
 
-    private void validatePositiveAmount(BigDecimal amount) {
-        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Amount must be greater than zero.");
-        }
-    }
 }

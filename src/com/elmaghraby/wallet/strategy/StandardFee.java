@@ -1,7 +1,8 @@
 package com.elmaghraby.wallet.strategy;
 
+import com.elmaghraby.wallet.model.Money;
+
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 
 /**
  * Calculates a percentage-based transaction fee using fixed rate.
@@ -23,11 +24,11 @@ public class StandardFee implements FeeStrategy{
     }
 
     @Override
-    public BigDecimal calculateFee(BigDecimal amount) {
-        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) throw new IllegalArgumentException("Amount must be greater than zero.");
+    public Money calculateFee(Money amount) {
+        if (amount == null || !(amount.isGreaterThanZero()) ) throw new IllegalArgumentException("Amount must be greater than zero.");
 
         // Round to 2 decimal places (standard currency precision) using half-up rounding
         // to avoid fractional sub-cent discrepancies in ledger balances.
-        return amount.multiply(rate).setScale(2, RoundingMode.HALF_UP);
+        return Money.of(amount.getAmount().multiply(rate).setScale(Money.SCALE, Money.FEE_ROUNDING));
     }
 }

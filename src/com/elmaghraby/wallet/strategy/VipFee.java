@@ -1,5 +1,7 @@
 package com.elmaghraby.wallet.strategy;
 
+import com.elmaghraby.wallet.model.Money;
+
 import java.math.BigDecimal;
 
 /**
@@ -7,11 +9,11 @@ import java.math.BigDecimal;
  */
 public class VipFee implements FeeStrategy {
     @Override
-    public BigDecimal calculateFee(BigDecimal amount) {
+    public Money calculateFee(Money amount) {
         // Still enforce positive-amount validation to honor the FeeStrategy contract
         // (Liskov Substitution Principle) rather than silently accepting invalid inputs.
-        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) throw new IllegalArgumentException("Amount must be greater than zero.");
+        if (amount == null || !(amount.isGreaterThanZero()) ) throw new IllegalArgumentException("Amount must be greater than zero.");
 
-        return BigDecimal.ZERO;
+        return Money.of(BigDecimal.ZERO);
     }
 }

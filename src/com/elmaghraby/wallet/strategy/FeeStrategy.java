@@ -1,6 +1,6 @@
 package com.elmaghraby.wallet.strategy;
 
-import java.math.BigDecimal;
+import com.elmaghraby.wallet.model.Money;
 
 /**
  * Defines the contract for transaction fee calculation algorithms (Strategy Pattern).
@@ -17,5 +17,5 @@ public interface FeeStrategy {
      * @return the non-negative fee to be charged on top of the transfer amount
      * @throws IllegalArgumentException if {@code amount} is null or less than or equal to zero
      */
-    BigDecimal calculateFee(BigDecimal amount);
+    Money calculateFee(Money amount);
 }
