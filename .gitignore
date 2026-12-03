@@ -8,7 +8,10 @@ build/
 .idea/
 *.iml
 *.png
+ROADMAP.md
 
 # Logs & OS files
 *.log
 .DS_Store
+*.zip
+*.patch
